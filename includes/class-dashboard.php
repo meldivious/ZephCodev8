@@ -562,7 +562,6 @@ class ZLS_Dashboard {
 .zls-status-pill { padding:6px 12px; border-radius:20px; font-size:11px; font-weight:700 !important; text-transform:uppercase; background:#F3F4F6; color:#4B5563; }
 .zls-status-pill.delivered { background:#D1FAE5; color:#065F46; }
 .zls-status-pill.pending, .zls-status-pill.quote_sent { background:#FEF3C7; color:#92400E; }
-.zls-btn-invoice { background:#6B3AE4; color:#fff; border:none; padding:10px 20px; border-radius:10px; font-weight:600 !important; cursor:pointer; font-size:13px; }
 
 /* Body */
 .zls-modal-body { display:grid; grid-template-columns:1fr 320px; gap:24px; padding:24px; overflow-y:auto; }
