@@ -109,7 +109,6 @@ function zls_activate_plugin() {
     // Create necessary directories
     $upload_dir = wp_upload_dir();
     $dirs = array(
-        $upload_dir['basedir'] . '/zls-invoices',
         $upload_dir['basedir'] . '/zls-kyc-documents',
         WP_CONTENT_DIR . '/zls-logs'
     );
@@ -393,14 +392,11 @@ function zls_load_core_classes() {
         'class-ship-for-me.php',
         'class-buy-for-me.php',
         'class-notes.php',
-        'class-payments.php',
         'class-notifications.php',
-        'class-pdf.php',
         'class-admin-ui.php',
 		        'class-settings.php',
         'class-dashboard.php',
         'class-bulk-operations.php',
-        'class-export-manager.php',
         'class-module-loader.php',
         'class-gdpr.php',
         'class-core.php',
@@ -421,13 +417,10 @@ function zls_bootstrap() {
     if (class_exists('ZLS_KYC_Manager')) ZLS_KYC_Manager::init();
     if (class_exists('ZLS_KYC_Frontend')) ZLS_KYC_Frontend::init();
     if (class_exists('ZLS_Request_Manager')) ZLS_Request_Manager::init();
-    if (class_exists('ZLS_Payments')) ZLS_Payments::init();
-    if (class_exists('ZLS_PDF')) ZLS_PDF::init();
     if (class_exists('ZLS_Notifications')) ZLS_Notifications::init();
     if (class_exists('ZLS_Settings')) ZLS_Settings::get_instance()->init();
     if (class_exists('ZLS_GDPR')) ZLS_GDPR::init();
     if (class_exists('ZLS_Bulk_Operations')) ZLS_Bulk_Operations::init();
-    if (class_exists('ZLS_Export_Manager')) ZLS_Export_Manager::init();
 }
 
 
@@ -438,43 +431,6 @@ add_action('plugins_loaded', function() {
     }
 }, 5);
 
-// 4. AJAX PDF
-add_action('wp_ajax_download_zls_invoice', 'zls_ajax_download_invoice');
-add_action('wp_ajax_nopriv_download_zls_invoice', 'zls_ajax_download_invoice');
-function zls_ajax_download_invoice() {
-    try {
-        if (!class_exists('ZLS_PDF')) {
-            if (class_exists('ZLS_Error_Handler')) {
-                ZLS_Error_Handler::log_app_error('PDF module not loaded during invoice download attempt');
-            }
-            wp_die('PDF module not loaded');
-        }
-        $request_id = absint($_GET['request_id'] ?? 0);
-        if (!$request_id) {
-            wp_die('Invalid request ID');
-        }
-        $post = get_post($request_id);
-        if (!$post || ($post->post_author != get_current_user_id() && !current_user_can('manage_options'))) {
-            if (class_exists('ZLS_Error_Handler')) {
-                ZLS_Error_Handler::log_app_error('Unauthorized invoice download attempt', array(
-                    'request_id' => $request_id,
-                    'user_id' => get_current_user_id(),
-                    'post_author' => $post ? $post->post_author : 'null'
-                ));
-            }
-            wp_die('Unauthorized');
-        }
-        ZLS_PDF::generate_invoice($request_id, 'download');
-    } catch (Exception $e) {
-        if (class_exists('ZLS_Error_Handler')) {
-            ZLS_Error_Handler::log_app_error('Exception during invoice download', array(
-                'exception' => $e->getMessage(),
-                'request_id' => $_GET['request_id'] ?? 0
-            ));
-        }
-        wp_die('An error occurred while generating the invoice');
-    }
-}
 
 
 // 5. AJAX: Fetch Shipment/Purchase Details
@@ -534,7 +490,6 @@ function zls_ajax_shipment_details() {
             'status'      => $status,
             'date'        => date('M j, Y', strtotime($created)),
             'customer_id' => 'CUST-' . strtoupper($unique_id),
-            'invoice_url' => home_url('/wp-admin/admin-ajax.php?action=download_zls_invoice&request_id=' . $post_id),
             'meta'        => $meta
         )
     );
